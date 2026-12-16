@@ -3,7 +3,20 @@ import { createBotApi } from "./bot-api";
 import { postWeeklyCrowning } from "./crowning";
 import { runDailyShame } from "./daily-shame";
 import { handleUpdate } from "./handler";
-import { PAGE_PATH, servePage, serveWeek, serveYear, serveYearPage, WEEK_PATH, YEAR_PAGE_PATH, YEAR_PATH } from "./mini-app";
+import {
+  PAGE_PATH,
+  RECORDS_PAGE_PATH,
+  RECORDS_PATH,
+  servePage,
+  serveRecords,
+  serveRecordsPage,
+  serveWeek,
+  serveYear,
+  serveYearPage,
+  WEEK_PATH,
+  YEAR_PAGE_PATH,
+  YEAR_PATH,
+} from "./mini-app";
 import type { Update } from "./telegram";
 
 // Only the default export may live here: workerd treats every export of the
@@ -18,6 +31,8 @@ const MINI_APP_ROUTES = new Map<string, (request: Request, env: Env) => Response
   [WEEK_PATH, serveWeek],
   [YEAR_PAGE_PATH, serveYearPage],
   [YEAR_PATH, serveYear],
+  [RECORDS_PAGE_PATH, serveRecordsPage],
+  [RECORDS_PATH, serveRecords],
 ]);
 
 export default {
