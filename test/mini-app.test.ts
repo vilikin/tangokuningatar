@@ -74,7 +74,15 @@ describe("Mini App page", () => {
     expect(html).toContain("/api/week");
   });
 
-  it.each(["/app", "/api/week"])("returns 405 for POST to %s", async (path) => {
+  it("serves the records page, which gets its data from the records API", async () => {
+    const response = await get("/app/records");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    expect(await response.text()).toContain("/api/records");
+  });
+
+  it.each(["/app", "/api/week", "/app/records", "/api/records"])("returns 405 for POST to %s", async (path) => {
     const response = await send({}, { path });
     expect(response.status).toBe(405);
     expect(response.headers.get("Allow")).toBe("GET");
@@ -213,5 +221,75 @@ describe("week API", () => {
       expect(response.status).toBe(401);
       expect(logged("error")).toContainEqual(expect.objectContaining({ event: "config_error" }));
     });
+  });
+});
+
+describe("records API", () => {
+  const records = async (user: object) =>
+    get("/api/records", { Authorization: `tma ${await signInitData(launchFields(user))}` });
+
+  interface Entry {
+    rank: number;
+    name: string;
+    time: string;
+    puzzle: number;
+    date: string;
+    you: boolean;
+  }
+  type Games = { id: string; name: string; players: number; top: Entry[]; you: (Entry & { behind: string | null }) | null }[];
+  const gamesFor = async (user: object) => (await (await records(user)).json<{ games: Games }>()).games;
+
+  it("returns each game's fastest players and the viewer's own best, counting every score ever posted", async () => {
+    await postWeek();
+
+    const response = await records(AINO);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const games = (await response.json<{ games: Games }>()).games;
+    expect(games.map(({ id }) => id)).toEqual(["zip", "patches", "mini-sudoku", "tango", "queens", "wend", "sumbreak"]);
+    const zip = games.find(({ id }) => id === "zip")!;
+    // Liisa's late post doesn't count for the week, but it's still her best.
+    // Mikko posted #571 before Saturday's puzzles came out, so it was Friday's puzzle day.
+    expect(zip).toEqual({
+      id: "zip",
+      name: "Zip",
+      players: 3,
+      top: [
+        { rank: 1, name: "Liisa", time: "0:05", puzzle: 571, date: "17.10.2026", you: false },
+        { rank: 2, name: "Mikko", time: "0:10", puzzle: 571, date: "16.10.2026", you: false },
+        { rank: 3, name: "Aino", time: "0:30", puzzle: 572, date: "17.10.2026", you: true },
+      ],
+      you: { rank: 3, name: "Aino", time: "0:30", puzzle: 572, date: "17.10.2026", you: true, behind: "0:25" },
+    });
+    expect(games.find(({ id }) => id === "queens")!.you).toMatchObject({ rank: 2, time: "1:00", behind: "0:10" });
+    expect(games.find(({ id }) => id === "tango")).toEqual({ id: "tango", name: "Tango", players: 0, top: [], you: null });
+    expect(logged("log")).toContainEqual({ event: "mini_app_records", from_id: AINO.id, player: true });
+  });
+
+  it("shows the top three, shares a rank on a tie, and gives the record to whoever got there first", async () => {
+    const PEKKA = { id: 1234567894, is_bot: false, first_name: "Pekka" };
+    await send(message(AINO, "2026-10-19T08:00:00Z", "Tango #600 | 0:30\nlnkd.in/tango."));
+    await send(message(LIISA, "2026-10-19T09:00:00Z", "Tango #600 | 0:30\nlnkd.in/tango."));
+    await send(message(MIKKO, "2026-10-19T10:00:00Z", "Tango #600 | 0:45\nlnkd.in/tango."));
+    await send(message(PEKKA, "2026-10-19T11:00:00Z", "Tango #600 | 1:15\nlnkd.in/tango."));
+
+    const tango = (await gamesFor(LIISA)).find(({ id }) => id === "tango")!;
+
+    expect(tango.players).toBe(4);
+    expect(tango.top.map(({ rank, name }) => [rank, name])).toEqual([
+      [1, "Aino"],
+      [1, "Liisa"],
+      [3, "Mikko"],
+    ]);
+    expect(tango.you).toMatchObject({ rank: 1, name: "Liisa", behind: null });
+    expect((await gamesFor(PEKKA)).find(({ id }) => id === "tango")!.you).toMatchObject({ rank: 4, time: "1:15", behind: "0:45" });
+  });
+
+  it("only answers people who have posted in our group", async () => {
+    await postWeek();
+
+    expect((await records({ id: 999, is_bot: false, first_name: "Stranger" })).status).toBe(403);
+    expect((await get("/api/records")).status).toBe(401);
   });
 });

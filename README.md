@@ -6,6 +6,8 @@ It's a Cloudflare Worker that receives Telegram updates via webhook. Scores post
 
 The Worker also serves a Telegram Mini App at `/app` with this week's standings, all games together and each game alone, the same as `/week` ([src/mini-app.ts](src/mini-app.ts), [src/mini-app.html](src/mini-app.html)). The page itself is public. Its data comes from `/api/week`, which only answers when the request carries initData signed by Telegram, and only for people who have posted a score in our group.
 
+From there, **All-time records** (`/app/records`) shows each game's three fastest players ever and your own best, with your place and how far you are off the record ([src/all-time.ts](src/all-time.ts), [src/records.html](src/records.html)). Like the 🏆 replies, every score ever posted counts, and a tie goes to whoever posted it first. Its data comes from `/api/records`, with the same checks.
+
 ## Commands
 
 - `/today`: today's leaderboard. Each player's times on today's puzzles are added up. More games played ranks higher, then the lower total time.
@@ -74,7 +76,7 @@ Logs are in the Cloudflare dashboard (Workers & Pages → tangokuningatar → Lo
 
 ## Mini App setup
 
-One-time, in [@BotFather](https://t.me/BotFather): open the bot's **Bot Settings → Configure Mini App**, enable it and set the URL to the Worker's `workers.dev` URL plus `/app`. That adds **Open App** to the bot's profile, and `https://t.me/tangokuningatar_bot?startapp` opens it from any chat. Pin that link in the group. `?startapp=zip` (or `mini_sudoku`, …) opens one game's standings, and `?startapp=vuosi` the year in review.
+One-time, in [@BotFather](https://t.me/BotFather): open the bot's **Bot Settings → Configure Mini App**, enable it and set the URL to the Worker's `workers.dev` URL plus `/app`. That adds **Open App** to the bot's profile, and `https://t.me/tangokuningatar_bot?startapp` opens it from any chat. Pin that link in the group. `?startapp=zip` (or `mini_sudoku`, …) opens one game's standings, `?startapp=vuosi` the year in review, and `?startapp=records` the all-time records.
 
 The page only works inside Telegram, so try changes by deploying. Opened in a normal browser, it just says so.
 

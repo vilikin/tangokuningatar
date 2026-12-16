@@ -430,3 +430,41 @@ export async function rapSheet(db: D1Database, telegramUserId: number, until: nu
     .first<{ shames: number; edits: number }>();
   return row ?? { shames: 0, edits: 0 };
 }
+
+export interface PersonalBest {
+  telegramUserId: number;
+  firstName: string;
+  lastName: string | null;
+  game: GameId;
+  timeSeconds: number;
+  puzzleNumber: number;
+  postedAt: number;
+}
+
+/**
+ * Every player's best result on every game they've played, fastest first. Like
+ * the 🏆 replies, every score counts, and a tie goes to whoever posted it first.
+ */
+export async function personalBests(db: D1Database): Promise<PersonalBest[]> {
+  const { results } = await db
+    .prepare(
+      `WITH ranked AS (
+         SELECT telegram_user_id, game, time_seconds, puzzle_number, posted_at,
+                ROW_NUMBER() OVER (PARTITION BY telegram_user_id, game ORDER BY time_seconds, posted_at, id) AS place
+         FROM scores
+       )
+       SELECT r.telegram_user_id AS telegramUserId,
+              p.first_name       AS firstName,
+              p.last_name        AS lastName,
+              r.game,
+              r.time_seconds     AS timeSeconds,
+              r.puzzle_number    AS puzzleNumber,
+              r.posted_at        AS postedAt
+       FROM ranked r
+       JOIN players p USING (telegram_user_id)
+       WHERE r.place = 1
+       ORDER BY r.time_seconds, r.posted_at`,
+    )
+    .all<PersonalBest>();
+  return results;
+}

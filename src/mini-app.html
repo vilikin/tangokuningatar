@@ -158,19 +158,22 @@
 
   .not-on-board { font-size: 13px; text-align: center; margin: 12px 4px 0; }
 
-  .year-link {
+  .page-link {
     display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 16px;
     border: 0; font: inherit; text-align: left; cursor: pointer;
     padding: 12px 16px; border-radius: var(--radius); color: var(--text);
-    background: linear-gradient(100deg, color-mix(in srgb, #ff885e 22%, var(--card)), color-mix(in srgb, #d669ed 22%, var(--card)));
+    background: var(--card);
     animation: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  .year-link[hidden] { display: none; }
-  .year-link .icon { font-size: 26px; line-height: 1; }
-  .year-link .label { flex: 1; min-width: 0; font-weight: 700; }
-  .year-link .note { display: block; font-size: 13px; font-weight: 400; }
-  .year-link .note:empty { display: none; }
-  .year-link .chevron { color: var(--hint); font-size: 20px; }
+  .page-link + .page-link { margin-top: 8px; }
+  .page-link[hidden] { display: none; }
+  .page-link.year { background: linear-gradient(100deg, color-mix(in srgb, #ff885e 22%, var(--card)), color-mix(in srgb, #d669ed 22%, var(--card))); }
+  .page-link.records { background: linear-gradient(100deg, color-mix(in srgb, var(--gold) 24%, var(--card)), var(--card)); }
+  .page-link .icon { font-size: 26px; line-height: 1; }
+  .page-link .label { flex: 1; min-width: 0; font-weight: 700; }
+  .page-link .note { display: block; font-size: 13px; font-weight: 400; }
+  .page-link .note:empty { display: none; }
+  .page-link .chevron { color: var(--hint); font-size: 20px; }
 
   /* Loading */
   .skeleton { background: var(--card); border-radius: var(--radius); height: 240px; position: relative; overflow: hidden; }
@@ -192,9 +195,14 @@
   <h1>Standings</h1>
   <div class="days" id="days" aria-hidden="true"></div>
   <p class="day-note hint" id="day-note"></p>
-  <button class="year-link" id="year-link" type="button" hidden>
+  <button class="page-link year" id="year-link" type="button" hidden>
     <span class="icon" aria-hidden="true">🎬</span>
     <span class="label">Your 2026 in Tangokuningatar<span class="note hint" id="year-note"></span></span>
+    <span class="chevron" aria-hidden="true">›</span>
+  </button>
+  <button class="page-link records" id="records-link" type="button" hidden>
+    <span class="icon" aria-hidden="true">🏆</span>
+    <span class="label">All-time records<span class="note hint">Yours and the group's, for every game</span></span>
     <span class="chevron" aria-hidden="true">›</span>
   </button>
 </header>
@@ -344,9 +352,13 @@
     main.replaceChildren(h("div", { class: "board" }, ...content));
   }
 
-  // The year in review is its own page. The hash carries Telegram's launch data along.
-  function openYear() {
-    location.href = "/app/vuosi" + location.hash;
+  // The year in review and the records are pages of their own, also opened by
+  // t.me/tangokuningatar_bot?startapp=vuosi or ?startapp=records.
+  const PAGES = new Map([["vuosi", "/app/vuosi"], ["records", "/app/records"]]);
+
+  // The hash carries Telegram's launch data along.
+  function openPage(page) {
+    location.href = PAGES.get(page) + location.hash;
   }
 
   async function load() {
@@ -354,10 +366,10 @@
       main.replaceChildren(message("📱", "Open this in Telegram", "The standings are only for our group, so this page works inside Telegram."));
       return;
     }
-    // t.me/tangokuningatar_bot?startapp=vuosi opens the year in review. Its way back
-    // here says ?standings, since the launch data still says vuosi.
-    if (app.initDataUnsafe?.start_param === "vuosi" && !new URLSearchParams(location.search).has("standings")) {
-      location.replace("/app/vuosi" + location.hash);
+    // Their way back here says ?standings, since the launch data still names them.
+    const page = PAGES.get(app.initDataUnsafe?.start_param);
+    if (page && !new URLSearchParams(location.search).has("standings")) {
+      location.replace(page + location.hash);
       return;
     }
     const response = await fetch("/api/week", { headers: { Authorization: "tma " + app.initData } });
@@ -370,8 +382,11 @@
     // Shown even before it opens: the page then says when.
     const yearLink = document.getElementById("year-link");
     yearLink.hidden = false;
-    yearLink.onclick = openYear;
+    yearLink.onclick = () => openPage("vuosi");
     document.getElementById("year-note").textContent = data.yearReview.open ? "" : "Opens " + data.yearReview.opens;
+    const recordsLink = document.getElementById("records-link");
+    recordsLink.hidden = false;
+    recordsLink.onclick = () => openPage("records");
     // A link like t.me/tangokuningatar_bot?startapp=zip opens that game.
     const start = app.initDataUnsafe?.start_param?.replaceAll("_", "-");
     if (data.boards.some(({ id }) => id === start)) selected = start;
