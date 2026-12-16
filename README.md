@@ -16,7 +16,7 @@ The Worker also serves a Telegram Mini App at `/app` with this week's standings,
 - `/missing`: who would be shamed if the puzzles changed now: everyone still missing some of today's results, without pinging anyone. See [Daily shame](#daily-shame).
 - `/mood`: the bot's mood about today. Each of today's results is compared with that player's own average on the same game over the last 4 weeks, once they have at least 3 results there. The average of those decides the mood, from 🤩 to 😭, and the best and worst results are named ([src/mood.ts](src/mood.ts)).
 - `/ennustus`: your puzzle horoscope for today: a lucky game, one to beware of, a lucky time, a rival from the group (someone who posted in the last 4 weeks) and some advice. We play side by side, so the advice is about the race, not the time of day. It's the same all puzzle day, so asking again doesn't reroll it ([src/ennustus.ts](src/ennustus.ts)).
-- `/vuosi`: a link to your year in review, or when it opens. See [Year in review](#year-in-review).
+- `/vuosi`: a link to your own year in review, cards in the Mini App that only you can see ([src/year-review.ts](src/year-review.ts)). It opens with the crowning on Friday 18.12. at 16:00 and only counts results posted before then. Until then only the Telegram user IDs in `YEAR_REVIEW_PREVIEW_IDS` in [wrangler.jsonc](wrangler.jsonc) can see it.
 
 The top three get medals, everyone else a 🐢. Days start when LinkedIn releases new puzzles, at midnight Pacific time (10:00 in Finland), so a week runs from Saturday's puzzles to Friday's. Older puzzles posted late don't count.
 
@@ -27,14 +27,6 @@ Commands live in [src/commands.ts](src/commands.ts). The menu Telegram shows whe
 Every Friday at 16:00 Finnish time, the bot posts the Tangokuningatar of the week (whoever leads `/week`) and the turtle of the week, in one message ([src/crowning.ts](src/crowning.ts)). Friday's puzzles posted after 16:00 don't count towards it, though they still show up in `/week` until Saturday's puzzles come out. Weeks without scores get no post.
 
 Cloudflare cron triggers run on UTC, so [wrangler.jsonc](wrangler.jsonc) schedules both 13:00 and 14:00 UTC on Fridays, and only the run that's 16:00 in Finland posts. To try it locally, run `npx wrangler dev --test-scheduled` and open `http://localhost:8787/__scheduled?cron=0+13+*+*+fri`. It only posts when it's actually Friday 16:00 in Finland, and even then only logs the message, since there's no bot token locally.
-
-## Year in review
-
-Each player's own 2026, as swipeable cards in the Mini App at `/app/vuosi` ([src/year-review.ts](src/year-review.ts), [src/year-review.html](src/year-review.html)): time spent, personal bests, their best and worst game, crowns and turtles, their darkest hour, their nemesis, when they post, their rap sheet, their type and an ennustus for 2027. Nobody sees anyone else's. Its data comes from `/api/year`, with the same checks as `/api/week`.
-
-It opens with the weekly crowning on Friday 18.12. at 16:00 Finnish time, and only counts what was posted before then, so it never changes after it opens. That crowning post ends with a link to it, `https://t.me/tangokuningatar_bot?startapp=vuosi`, and the standings page shows a button for it. Before then, `/api/year` only shows a locked card, except to the Telegram user IDs listed in `YEAR_REVIEW_PREVIEW_IDS` in [wrangler.jsonc](wrangler.jsonc).
-
-Crowns and turtles are counted again from the scores, week by week, as they were on each Friday at 16:00. Only full weeks count, from Saturday 10.10.
 
 ## Daily shame
 
