@@ -196,9 +196,9 @@
             h("span", { class: "label" }, row.label, row.note ? h("div", { class: "note hint num", text: row.note }) : null),
             h("span", { class: "value num", text: row.value })))) : null,
         h("div", { class: "lines" }, ...card.lines.map((line) => h("p", { text: line }))),
-        last && total > 1 ? h("div", { class: "actions" },
+        last ? h("div", { class: "actions" },
           h("button", { class: "button", type: "button", text: "Back to the standings", onclick: backToStandings }),
-          h("button", { class: "button secondary", type: "button", text: "Start over", onclick: () => go(0) })) : null,
+          total > 1 ? h("button", { class: "button secondary", type: "button", text: "Start over", onclick: () => go(0) }) : null) : null,
         i === 0 && total > 1 ? h("div", { class: "tap-hint hint", text: "Swipe or tap →" }) : null));
   }
 

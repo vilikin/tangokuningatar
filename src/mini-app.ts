@@ -13,7 +13,7 @@ import PAGE_HTML from "./mini-app.html";
 import { GAME_ORDER, GAMES, type GameId } from "./parser";
 import { puzzleDayStart, puzzleWeek } from "./puzzle-day";
 import YEAR_PAGE_HTML from "./year-review.html";
-import { isYearReviewOpen, parsePreviewIds, yearReview } from "./year-review";
+import { isYearReviewOpen, parsePreviewIds, YEAR_REVIEW_OPENS, yearReview } from "./year-review";
 
 export const PAGE_PATH = "/app";
 export const WEEK_PATH = "/api/week";
@@ -63,7 +63,7 @@ export async function serveWeek(request: Request, env: Env): Promise<Response> {
   const totals = await Promise.all(boards.map(({ id }) => playerTotals(env.DB, week.start, id === "all" ? null : id)));
 
   return json({
-    yearReview: isYearReviewOpen(now, user.id, parsePreviewIds(env.YEAR_REVIEW_PREVIEW_IDS)),
+    yearReview: { open: isYearReviewOpen(now, user.id, parsePreviewIds(env.YEAR_REVIEW_PREVIEW_IDS)), opens: YEAR_REVIEW_OPENS },
     week: {
       saturday: formatDate(week.saturday),
       friday: formatDate(week.friday),

@@ -167,7 +167,9 @@
   }
   .year-link[hidden] { display: none; }
   .year-link .icon { font-size: 26px; line-height: 1; }
-  .year-link .label { flex: 1; font-weight: 700; }
+  .year-link .label { flex: 1; min-width: 0; font-weight: 700; }
+  .year-link .note { display: block; font-size: 13px; font-weight: 400; }
+  .year-link .note:empty { display: none; }
   .year-link .chevron { color: var(--hint); font-size: 20px; }
 
   /* Loading */
@@ -192,7 +194,7 @@
   <p class="day-note hint" id="day-note"></p>
   <button class="year-link" id="year-link" type="button" hidden>
     <span class="icon" aria-hidden="true">🎬</span>
-    <span class="label">Your 2026 in Tangokuningatar</span>
+    <span class="label">Your 2026 in Tangokuningatar<span class="note hint" id="year-note"></span></span>
     <span class="chevron" aria-hidden="true">›</span>
   </button>
 </header>
@@ -365,9 +367,11 @@
       return;
     }
     data = body;
+    // Shown even before it opens: the page then says when.
     const yearLink = document.getElementById("year-link");
-    yearLink.hidden = !data.yearReview;
+    yearLink.hidden = false;
     yearLink.onclick = openYear;
+    document.getElementById("year-note").textContent = data.yearReview.open ? "" : "Opens " + data.yearReview.opens;
     // A link like t.me/tangokuningatar_bot?startapp=zip opens that game.
     const start = app.initDataUnsafe?.start_param?.replaceAll("_", "-");
     if (data.boards.some(({ id }) => id === start)) selected = start;
