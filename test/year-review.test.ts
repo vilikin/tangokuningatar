@@ -60,10 +60,12 @@ const card = (review: Review, title: string) => review.cards.find((c) => c.title
 
 let nextMessageId = 0;
 
-/** Stores a score as if `user` had posted it at `iso`. Returns the message ID. */
-async function insertScore(user: { id: number; first_name: string }, game: string, puzzle: number, seconds: number, iso: string) {
+type ScoreArgs = [user: { id: number; first_name: string }, game: string, puzzle: number, seconds: number, iso: string];
+
+/** The statements that store a score as if `user` had posted it at `iso`, in its own message. */
+function scoreStatements(...[user, game, puzzle, seconds, iso]: ScoreArgs): D1PreparedStatement[] {
   nextMessageId++;
-  await env.DB.batch([
+  return [
     env.DB.prepare(
       `INSERT INTO players (telegram_user_id, first_name, first_seen_at, updated_at) VALUES (?1, ?2, ?3, ?3)
        ON CONFLICT DO NOTHING`,
@@ -72,7 +74,12 @@ async function insertScore(user: { id: number; first_name: string }, game: strin
       `INSERT INTO scores (telegram_user_id, game, puzzle_number, time_seconds, no_hints, no_redraws, posted_at, chat_id, message_id, message_text)
        VALUES (?, ?, ?, ?, 1, 1, ?, ?, ?, '')`,
     ).bind(user.id, game, puzzle, seconds, at(iso), OUR_GROUP, nextMessageId),
-  ]);
+  ];
+}
+
+/** Stores a score as if `user` had posted it at `iso`. Returns the message ID. */
+async function insertScore(...score: ScoreArgs) {
+  await env.DB.batch(scoreStatements(...score));
   return nextMessageId;
 }
 
@@ -100,21 +107,25 @@ const DAYS = 70; // Sat 10.10. to Fri 18.12.
  * turtle every week except week 8, when Aino's 2:30 Queens is 3.0× Mikko's.
  */
 async function seedSeason() {
-  await insertScore(LIISA, "zip", ZIP(-1), 40, "2026-10-09T12:00:00Z");
+  // All in one batch: one round trip per score is slow enough to time out on CI.
+  const statements: D1PreparedStatement[] = [];
+  const add = (...score: ScoreArgs) => statements.push(...scoreStatements(...score));
+  add(LIISA, "zip", ZIP(-1), 40, "2026-10-09T12:00:00Z");
   for (let day = 0; day < DAYS; day++) {
     const week = Math.floor(day / 7);
-    await insertScore(AINO, "zip", ZIP(day), 20, minutesAfterRelease(day, 5));
-    await insertScore(AINO, "queens", QUEENS(day), day === 50 ? 150 : 60, minutesAfterRelease(day, 5));
+    add(AINO, "zip", ZIP(day), 20, minutesAfterRelease(day, 5));
+    add(AINO, "queens", QUEENS(day), day === 50 ? 150 : 60, minutesAfterRelease(day, 5));
     const mikkoPosts = day === DAYS - 1 ? "2026-12-18T14:30:00Z" : minutesAfterRelease(day, 90);
-    await insertScore(MIKKO, "zip", ZIP(day), 25, mikkoPosts);
-    await insertScore(MIKKO, "queens", QUEENS(day), week < 6 ? 70 : 50, mikkoPosts);
+    add(MIKKO, "zip", ZIP(day), 25, mikkoPosts);
+    add(MIKKO, "queens", QUEENS(day), week < 6 ? 70 : 50, mikkoPosts);
     if (day !== 9) {
-      await insertScore(LIISA, "zip", ZIP(day), day === 30 ? 200 : 40, minutesAfterRelease(day, 300));
+      add(LIISA, "zip", ZIP(day), day === 30 ? 200 : 40, minutesAfterRelease(day, 300));
     }
-    await insertScore(LIISA, "queens", QUEENS(day), 90, minutesAfterRelease(day, 300));
+    add(LIISA, "queens", QUEENS(day), 90, minutesAfterRelease(day, 300));
   }
   // Day 9's Zip, posted after day 10's came out: too late to count.
-  await insertScore(LIISA, "zip", ZIP(9), 45, minutesAfterRelease(10, 700));
+  add(LIISA, "zip", ZIP(9), 45, minutesAfterRelease(10, 700));
+  await env.DB.batch(statements);
 }
 
 describe("year review page", () => {
