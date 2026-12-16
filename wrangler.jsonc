@@ -16,7 +16,10 @@
     "ALLOWED_CHAT_ID": "-5465433776",
     // GIF for the daily shame: a Telegram file_id or an https URL. Empty = caption only.
     // Giphy's MP4 of https://giphy.com/gifs/mrw-mods-bethesda-vX9WcCiWwUF7G (Telegram loops it like a GIF).
-    "SHAME_GIF": "https://media.giphy.com/media/vX9WcCiWwUF7G/giphy.mp4"
+    "SHAME_GIF": "https://media.giphy.com/media/vX9WcCiWwUF7G/giphy.mp4",
+    // Comma-separated Telegram user IDs who can see the year in review before it opens
+    // on Fri 18.12. at 16:00 (src/year-review.ts).
+    "YEAR_REVIEW_PREVIEW_IDS": ""
   },
   // Cron runs on UTC, so each job is scheduled for both summer and winter time and
   // only the run at the right Finnish time does anything. src/index.ts tells them apart.

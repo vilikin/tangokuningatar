@@ -21,6 +21,7 @@ const COMMANDS = [
   { command: "missing", description: "Who hasn't posted all of today's results yet" },
   { command: "mood", description: "How the group is doing today compared with usual" },
   { command: "ennustus", description: "Your puzzle horoscope for today" },
+  { command: "vuosi", description: "Your 2026 in Tangokuningatar (opens Fri 18.12. at 16:00)" },
   ...Object.entries(WEEK_GAMES).map(([id, name]) => ({
     command: `week_${id}`,
     description: `This week's ${name} leaderboard (Sat–Fri)`,

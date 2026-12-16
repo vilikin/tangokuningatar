@@ -9,6 +9,7 @@ import { mood } from "./mood";
 import { GAMES, type GameId } from "./parser";
 import { puzzleDate, puzzleDayStart, puzzleWeek, type PuzzleWeek } from "./puzzle-day";
 import type { User } from "./telegram";
+import { formatYearReviewLink } from "./year-review";
 
 export const BOT_USERNAME = "tangokuningatar_bot";
 
@@ -67,6 +68,9 @@ export async function runCommand(command: string, { db, bot, chatId, nowSeconds,
   }
   if (command === "ennustus") {
     return ennustusFor(db, nowSeconds, sender);
+  }
+  if (command === "vuosi") {
+    return formatYearReviewLink(nowSeconds);
   }
   if (command === "missing") {
     const today = toIsoDate(puzzleDate(nowSeconds));

@@ -72,7 +72,7 @@ export function ennustus(
 }
 
 /** FNV-1a: small, fast and the same everywhere. Not for anything secret. */
-function hash(text: string): number {
+export function hash(text: string): number {
   let h = 0x811c9dc5;
   for (const byte of new TextEncoder().encode(text)) {
     h = Math.imul(h ^ byte, 0x01000193) >>> 0;

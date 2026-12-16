@@ -19,6 +19,8 @@ export const GAMES = {
   wend: "Wend",
   sumbreak: "Sumbreak",
 } as const;
+// The order LinkedIn lists its games in.
+export const GAME_ORDER: GameId[] = ["zip", "patches", "mini-sudoku", "tango", "queens", "wend", "sumbreak"];
 // Names the share text uses when LinkedIn is set to another language. Add new ones as they turn up.
 const LOCALIZED_NAMES: Partial<Record<GameId, string[]>> = {
   "mini-sudoku": ["Minisudoku"], // Finnish

@@ -7,6 +7,7 @@ import { type PlayerTotal, playerTotals, slowestRelativeScore, type TurtleScore 
 import { displayNames, formatDuration, formatWeek, joinNames } from "./format";
 import { GAMES } from "./parser";
 import { puzzleWeek, type PuzzleWeek } from "./puzzle-day";
+import { yearReviewAnnouncement } from "./year-review";
 
 // Cloudflare cron triggers run on UTC, so wrangler.jsonc schedules both 13:00 and
 // 14:00 UTC on Fridays and only the run that is 16:00 in Finland posts.
@@ -46,9 +47,13 @@ export async function weeklyCrowning(db: D1Database, nowSeconds: number): Promis
     return null;
   }
   const names = displayNames(totals);
-  return [crownSection(crowned(totals, turtle, nowSeconds), names, true), turtleSection(turtle, names, true), `${formatWeek(week)}\nFull standings: /week`].join(
-    "\n\n",
-  );
+  const announcement = yearReviewAnnouncement(nowSeconds);
+  return [
+    crownSection(crowned(totals, turtle, nowSeconds), names, true),
+    turtleSection(turtle, names, true),
+    `${formatWeek(week)}\nFull standings: /week`,
+    ...(announcement ? [announcement] : []),
+  ].join("\n\n");
 }
 
 /** The reply to /kuningatar. */

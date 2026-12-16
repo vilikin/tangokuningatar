@@ -3,7 +3,7 @@ import { createBotApi } from "./bot-api";
 import { postWeeklyCrowning } from "./crowning";
 import { runDailyShame } from "./daily-shame";
 import { handleUpdate } from "./handler";
-import { PAGE_PATH, servePage, serveWeek, WEEK_PATH } from "./mini-app";
+import { PAGE_PATH, servePage, serveWeek, serveYear, serveYearPage, WEEK_PATH, YEAR_PAGE_PATH, YEAR_PATH } from "./mini-app";
 import type { Update } from "./telegram";
 
 // Only the default export may live here: workerd treats every export of the
@@ -13,14 +13,22 @@ const SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token";
 // Must match the daily shame's cron in wrangler.jsonc; the others are the weekly crowning.
 const DAILY_SHAME_CRON = "0 7,8 * * *";
 
+const MINI_APP_ROUTES = new Map<string, (request: Request, env: Env) => Response | Promise<Response>>([
+  [PAGE_PATH, servePage],
+  [WEEK_PATH, serveWeek],
+  [YEAR_PAGE_PATH, serveYearPage],
+  [YEAR_PATH, serveYear],
+]);
+
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname === PAGE_PATH || pathname === WEEK_PATH) {
+    const miniApp = MINI_APP_ROUTES.get(pathname);
+    if (miniApp) {
       if (request.method !== "GET") {
         return new Response(null, { status: 405, headers: { Allow: "GET" } });
       }
-      return pathname === PAGE_PATH ? servePage() : serveWeek(request, env);
+      return miniApp(request, env);
     }
     if (pathname !== WEBHOOK_PATH) {
       return new Response(null, { status: 404 });
