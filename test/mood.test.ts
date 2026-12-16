@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MoodResult } from "../src/db";
-import { formatMood } from "../src/mood";
+import { formatMood, MOODS } from "../src/mood";
 import groupChatMessage from "./fixtures/group-chat-message.json";
 import groupScore from "./fixtures/group-score-message.json";
 import { send, telegramCalls } from "./helpers";
@@ -22,6 +22,8 @@ function message(from: object, iso: string, text: string) {
 
 const zip = (number: number, time: string) => `Zip #${number} | ${time} 🏁\nlnkd.in/zip.`;
 const tango = (number: number, time: string) => `Tango #${number} | ${time}\nlnkd.in/tango.`;
+
+const moodLines = (name: string) => MOODS.find((mood) => mood.name === name)!.lines;
 
 const lastReply = () =>
   (telegramCalls()
@@ -48,13 +50,13 @@ describe("/mood", () => {
 
     await send(message(AINO, "2026-10-19T12:00:00Z", "/mood"));
 
-    expect(lastReply()).toBe(
-      "😒 Today's mood: disappointed\n" +
-        "The group is 13% slower than usual today (3 results, compared with each player's own average from the last 4 weeks).\n" +
-        "I'm not angry, just disappointed.\n\n" +
-        "Best: Aino on Zip, 20% faster than usual.\n" +
-        "Worst: Mikko on Tango, 50% slower than usual.",
-    );
+    const [title, summary, line, ...rest] = lastReply()!.split("\n");
+    expect([title, summary]).toEqual([
+      "😒 Today's mood: disappointed",
+      "The group is 13% slower than usual today (3 results, compared with each player's own average from the last 4 weeks).",
+    ]);
+    expect(moodLines("disappointed")).toContain(line);
+    expect(rest).toEqual(["", "Best: Aino on Zip, 20% faster than usual.", "Worst: Mikko on Tango, 50% slower than usual."]);
   });
 
   it("leaves out players with too little history, and history older than 4 weeks", async () => {
@@ -94,26 +96,45 @@ describe("formatMood", () => {
     usualSeconds,
   });
 
+  const DAY = "2026-10-19";
+
   it.each([
-    [80, "🤩 Today's mood: ecstatic", "20% faster", "I'm so proud I could cry."],
-    [90, "😊 Today's mood: happy", "10% faster", "Look at you all go."],
-    [104, "😐 Today's mood: meh", "4% slower", "Business as usual."],
-    [119, "😒 Today's mood: disappointed", "19% slower", "I'm not angry, just disappointed."],
-    [150, "😭 Today's mood: devastated", "50% slower", "Was everyone playing with their eyes closed?"],
-  ])("at %i% of usual is %s", (percent, title, pace, line) => {
-    expect(formatMood([result("Aino", percent, 100)])).toBe(
-      `${title}\nThe group is ${pace} than usual today (1 result, compared with each player's own average from the last 4 weeks).\n${line}`,
-    );
+    [80, "🤩", "ecstatic", "20% faster"],
+    [90, "😊", "happy", "10% faster"],
+    [104, "😐", "meh", "4% slower"],
+    [119, "😒", "disappointed", "19% slower"],
+    [150, "😭", "devastated", "50% slower"],
+  ])("at %i% of usual is %s %s", (percent, emoji, name, pace) => {
+    const [title, summary, line, ...rest] = formatMood([result("Aino", percent, 100)], DAY).split("\n");
+    expect(title).toBe(`${emoji} Today's mood: ${name}`);
+    expect(summary).toBe(`The group is ${pace} than usual today (1 result, compared with each player's own average from the last 4 weeks).`);
+    expect(moodLines(name)).toContain(line);
+    expect(rest).toEqual([]);
+  });
+
+  it("says the same line all day, and different lines on different days", () => {
+    const line = (day: string) => formatMood([result("Aino", 150, 100)], day).split("\n")[2];
+    expect(line(DAY)).toBe(line(DAY));
+    const days = Array.from({ length: 14 }, (_, i) => `2026-10-${String(i + 1).padStart(2, "0")}`);
+    expect(new Set(days.map(line)).size).toBeGreaterThan(5);
+  });
+
+  it("has plenty to say in every mood, and never repeats itself", () => {
+    for (const { lines } of MOODS) {
+      expect(lines.length).toBeGreaterThanOrEqual(10);
+    }
+    const all = MOODS.flatMap(({ lines }) => lines);
+    expect(new Set(all).size).toBe(all.length);
   });
 
   it("names the best and the worst once there are several results", () => {
-    expect(formatMood([result("Aino", 50, 100), result("Liisa", 100, 100, "tango"), result("Mikko", 300, 100, "queens")])).toContain(
+    expect(formatMood([result("Aino", 50, 100), result("Liisa", 100, 100, "tango"), result("Mikko", 300, 100, "queens")], DAY)).toContain(
       "\n\nBest: Aino on Zip, 50% faster than usual.\nWorst: Mikko on Queens, 200% slower than usual.",
     );
   });
 
   it("explains itself when there's nothing to compare", () => {
-    expect(formatMood([])).toBe(
+    expect(formatMood([], DAY)).toBe(
       "😶 No mood yet. I compare today's results with each player's own average, so I need someone who has played the same game at least 3 times in the last 4 weeks.",
     );
   });
