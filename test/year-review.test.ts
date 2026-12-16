@@ -355,20 +355,20 @@ describe("year review API", () => {
 });
 
 describe("week API", () => {
-  it("says when the year in review is open for the viewer", async () => {
+  it("says whether the year in review is open for the viewer, and when it opens", async () => {
     await insertScore(AINO, "zip", ZIP(0), 20, minutesAfterRelease(0, 5));
     const open = async (envOverrides: Partial<Env> = {}) => {
       const now = Math.floor(Date.now() / 1000);
       const initData = await signInitData({ auth_date: String(now - 60), user: JSON.stringify(AINO) });
-      return (await get("/api/week", { Authorization: `tma ${initData}` }, envOverrides).then((r) => r.json<{ yearReview: boolean }>()))
+      return (await get("/api/week", { Authorization: `tma ${initData}` }, envOverrides).then((r) => r.json<{ yearReview: object }>()))
         .yearReview;
     };
 
     vi.setSystemTime(BEFORE);
-    expect(await open()).toBe(false);
-    expect(await open({ YEAR_REVIEW_PREVIEW_IDS: String(AINO.id) })).toBe(true);
+    expect(await open()).toEqual({ open: false, opens: "Friday 18.12. at 16:00" });
+    expect(await open({ YEAR_REVIEW_PREVIEW_IDS: String(AINO.id) })).toEqual({ open: true, opens: "Friday 18.12. at 16:00" });
     vi.setSystemTime(OPENS);
-    expect(await open()).toBe(true);
+    expect(await open()).toEqual({ open: true, opens: "Friday 18.12. at 16:00" });
   });
 });
 

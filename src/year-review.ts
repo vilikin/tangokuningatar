@@ -18,6 +18,8 @@ export const SEASON = {
 };
 
 export const YEAR_REVIEW_LINK = "https://t.me/tangokuningatar_bot?startapp=vuosi";
+/** When SEASON.closesAt is, in words. */
+export const YEAR_REVIEW_OPENS = "Friday 18.12. at 16:00";
 
 // Fewer results than this get the short version.
 const MIN_RESULTS = 15;
@@ -98,7 +100,7 @@ export async function yearReview(db: D1Database, viewerId: number, nowSeconds: n
 export function formatYearReviewLink(nowSeconds: number): string {
   return nowSeconds >= SEASON.closesAt
     ? `🎬 Your ${SEASON.year} in Tangokuningatar is ready. Only you can see yours:\n${YEAR_REVIEW_LINK}`
-    : `🔒 Your ${SEASON.year} in Tangokuningatar opens on Friday 18.12. at 16:00, right after the crowning.\nThe year isn't over. Neither are your chances.`;
+    : `🔒 Your ${SEASON.year} in Tangokuningatar opens on ${YEAR_REVIEW_OPENS}, right after the crowning.\nThe year isn't over. Neither are your chances.`;
 }
 
 /** Added to the crowning post the week the year in review opens. */
@@ -112,7 +114,7 @@ const LOCKED: Card = {
   emoji: "🔒",
   title: `Your ${SEASON.year}`,
   headline: "Not yet.",
-  lines: ["The year isn't over. Neither are your chances.", "Back on Friday 18.12. at 16:00."],
+  lines: ["The year isn't over. Neither are your chances.", `Back on ${YEAR_REVIEW_OPENS}.`],
 };
 
 export interface WeekResult {
