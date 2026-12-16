@@ -16,6 +16,7 @@ The Worker also serves a Telegram Mini App at `/app` with this week's standings,
 - `/missing`: who would be shamed if the puzzles changed now: everyone still missing some of today's results, without pinging anyone. See [Daily shame](#daily-shame).
 - `/mood`: the bot's mood about today. Each of today's results is compared with that player's own average on the same game over the last 4 weeks, once they have at least 3 results there. The average of those decides the mood, from 🤩 to 😭, and the best and worst results are named ([src/mood.ts](src/mood.ts)).
 - `/ennustus`: your puzzle horoscope for today: a lucky game, one to beware of, a lucky time, a rival from the group (someone who posted in the last 4 weeks) and some advice. We play side by side, so the advice is about the race, not the time of day. It's the same all puzzle day, so asking again doesn't reroll it ([src/ennustus.ts](src/ennustus.ts)).
+- `/vuosi`: a link to your own year in review, cards in the Mini App that only you can see ([src/year-review.ts](src/year-review.ts)). It opens with the crowning on Friday 18.12. at 16:00 and only counts results posted before then. Until then only the Telegram user IDs in `YEAR_REVIEW_PREVIEW_IDS` in [wrangler.jsonc](wrangler.jsonc) can see it.
 
 The top three get medals, everyone else a 🐢. Days start when LinkedIn releases new puzzles, at midnight Pacific time (10:00 in Finland), so a week runs from Saturday's puzzles to Friday's. Older puzzles posted late don't count.
 
@@ -73,7 +74,7 @@ Logs are in the Cloudflare dashboard (Workers & Pages → tangokuningatar → Lo
 
 ## Mini App setup
 
-One-time, in [@BotFather](https://t.me/BotFather): open the bot's **Bot Settings → Configure Mini App**, enable it and set the URL to the Worker's `workers.dev` URL plus `/app`. That adds **Open App** to the bot's profile, and `https://t.me/tangokuningatar_bot?startapp` opens it from any chat. Pin that link in the group. `?startapp=zip` (or `mini_sudoku`, …) opens one game's standings.
+One-time, in [@BotFather](https://t.me/BotFather): open the bot's **Bot Settings → Configure Mini App**, enable it and set the URL to the Worker's `workers.dev` URL plus `/app`. That adds **Open App** to the bot's profile, and `https://t.me/tangokuningatar_bot?startapp` opens it from any chat. Pin that link in the group. `?startapp=zip` (or `mini_sudoku`, …) opens one game's standings, and `?startapp=vuosi` the year in review.
 
 The page only works inside Telegram, so try changes by deploying. Opened in a normal browser, it just says so.
 

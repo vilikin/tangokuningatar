@@ -135,9 +135,15 @@ export interface PlayerTotal {
 /**
  * Each player's combined time over the puzzles released since `since` (of one
  * game, or all of them), best first: more games played ranks higher, then lower
- * total time.
+ * total time. With `until`, only scores posted before then count, as they did
+ * at that moment.
  */
-export async function playerTotals(db: D1Database, since: number, game: GameId | null = null): Promise<PlayerTotal[]> {
+export async function playerTotals(
+  db: D1Database,
+  since: number,
+  game: GameId | null = null,
+  until: number | null = null,
+): Promise<PlayerTotal[]> {
   const { results } = await db
     .prepare(
       `SELECT p.telegram_user_id AS telegramUserId,
@@ -149,10 +155,11 @@ export async function playerTotals(db: D1Database, since: number, game: GameId |
        JOIN players p USING (telegram_user_id)
        WHERE ${COUNTED_SINCE}
          AND (?2 IS NULL OR s.game = ?2)
+         AND (?3 IS NULL OR s.posted_at < ?3)
        GROUP BY s.telegram_user_id
        ORDER BY games DESC, totalSeconds ASC, MIN(s.posted_at) ASC`,
     )
-    .bind(since, game)
+    .bind(since, game, until)
     .all<PlayerTotal>();
   return results;
 }
@@ -217,9 +224,14 @@ export interface TurtleScore {
 /**
  * The slowest result compared with the fastest time on the same puzzle, among the
  * puzzles released since `since` that more than one person played. Null if
- * nobody was slower than someone else.
+ * nobody was slower than someone else. With `until`, only scores posted before
+ * then count.
  */
-export async function slowestRelativeScore(db: D1Database, since: number): Promise<TurtleScore | null> {
+export async function slowestRelativeScore(
+  db: D1Database,
+  since: number,
+  until: number | null = null,
+): Promise<TurtleScore | null> {
   return db
     .prepare(
       `WITH counted AS (
@@ -228,6 +240,7 @@ export async function slowestRelativeScore(db: D1Database, since: number): Promi
                 FIRST_VALUE(s.telegram_user_id) OVER (puzzle ORDER BY s.time_seconds, s.posted_at) AS best_user_id
          FROM scores s
          WHERE ${COUNTED_SINCE}
+           AND (?2 IS NULL OR s.posted_at < ?2)
          WINDOW puzzle AS (PARTITION BY s.game, s.puzzle_number)
        )
        SELECT telegram_user_id AS telegramUserId,
@@ -241,7 +254,7 @@ export async function slowestRelativeScore(db: D1Database, since: number): Promi
        ORDER BY CAST(time_seconds AS REAL) / MAX(best_seconds, 1) DESC, time_seconds DESC, posted_at ASC
        LIMIT 1`,
     )
-    .bind(since)
+    .bind(since, until)
     .first<TurtleScore>();
 }
 
@@ -369,4 +382,51 @@ export async function recordShame(
     .bind(userId, puzzleDay, missedGames.join(","), shamedAt)
     .run();
   return result.meta.changes > 0;
+}
+
+export interface SeasonScore {
+  telegramUserId: number;
+  game: GameId;
+  puzzleNumber: number;
+  timeSeconds: number;
+  postedAt: number;
+}
+
+/**
+ * Every score posted before `until` while its puzzle was still the newest one
+ * posted for that game, oldest first. Like the leaderboards, that leaves out an
+ * older puzzle someone posts late.
+ */
+export async function seasonScores(db: D1Database, until: number): Promise<SeasonScore[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT s.telegram_user_id AS telegramUserId,
+              s.game,
+              s.puzzle_number    AS puzzleNumber,
+              s.time_seconds     AS timeSeconds,
+              s.posted_at        AS postedAt
+       FROM scores s
+       WHERE s.posted_at < ?1
+         AND s.puzzle_number >= (SELECT MAX(earlier.puzzle_number) FROM scores earlier
+                                 WHERE earlier.game = s.game AND earlier.posted_at <= s.posted_at)
+       ORDER BY s.posted_at, s.id`,
+    )
+    .bind(until)
+    .all<SeasonScore>();
+  return results;
+}
+
+/** How many times this player was shamed, and caught editing a score message, before `until`. */
+export async function rapSheet(db: D1Database, telegramUserId: number, until: number): Promise<{ shames: number; edits: number }> {
+  const row = await db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM shames WHERE telegram_user_id = ?1 AND shamed_at < ?2) AS shames,
+              (SELECT COUNT(*) FROM snitched_edits e
+               WHERE e.snitched_at < ?2
+                 AND EXISTS (SELECT 1 FROM scores s
+                             WHERE s.chat_id = e.chat_id AND s.message_id = e.message_id AND s.telegram_user_id = ?1)) AS edits`,
+    )
+    .bind(telegramUserId, until)
+    .first<{ shames: number; edits: number }>();
+  return row ?? { shames: 0, edits: 0 };
 }
